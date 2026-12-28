@@ -699,19 +699,7 @@
         }
       }
 
-      async function openTrack(slug) {
-        try {
-          state.roadmap = await apiFetch(`/tracks/${slug}/roadmap`);
-          state.flatTopics = state.roadmap.phases.flatMap((p) =>
-            p.topics.map((t) => ({ ...t, phaseTitle: p.title })),
-          );
-          state.dsFullPassed = false;
-          state.dsFullQuizResult = null;
-          state.view = "roadmap";
-          $("drawerOverlay").classList.add("hidden");
-          render();
-        } catch (err) {
-          alert(err.message);
+      
         }
       }
 
