@@ -766,9 +766,6 @@ function getStartedTracks() {
         }
       }
       
-        }
-      }
-
       async function openTopic(topicId) {
         state.activeTopic = await apiFetch(`/topics/${topicId}`);
         state.quizResult = null;
