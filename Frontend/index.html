@@ -698,7 +698,73 @@
           alert(err.message);
         }
       }
+function getStartedTracks() {
+        if (!state.user) return new Set();
+        try {
+          const raw = localStorage.getItem(`sv_started_${state.user.id}`);
+          return new Set(raw ? JSON.parse(raw) : []);
+        } catch {
+          return new Set();
+        }
+      }
 
+      function markTrackStarted(slug) {
+        if (!state.user) return;
+        const started = getStartedTracks();
+        started.add(slug);
+        localStorage.setItem(
+          `sv_started_${state.user.id}`,
+          JSON.stringify([...started]),
+        );
+      }
+
+      async function openTrack(slug) {
+        $("drawerOverlay").classList.add("hidden");
+        const trackMeta = state.tracks.find((t) => t.slug === slug);
+        const trackName = trackMeta?.name || slug;
+        const isReturning =
+          state.user &&
+          (getStartedTracks().has(slug) ||
+            (state.roadmap?.track?.slug === slug &&
+              state.flatTopics.some(
+                (t) =>
+                  state.completedIds.has(t.id) || state.passedIds.has(t.id),
+              )));
+
+        $("app").innerHTML = `
+          <div class="max-w-md mx-auto my-24 p-8 rounded-2xl bg-white border border-slate-200 shadow-sm text-center space-y-3">
+            <div class="w-9 h-9 mx-auto rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin"></div>
+            <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Entering ${escapeHtml(trackName)}</p>
+            <h2 class="text-lg font-extrabold text-slate-900">
+              ${isReturning ? "Let's finish what we started!" : "Be excited to start a new path!"}
+            </h2>
+            <p class="text-xs text-slate-500">Loading your 6-phase roadmap, please wait...</p>
+          </div>`;
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        try {
+          state.roadmap = await apiFetch(`/tracks/${slug}/roadmap`);
+          state.flatTopics = state.roadmap.phases.flatMap((p) =>
+            p.topics.map((t) => ({ ...t, phaseTitle: p.title })),
+          );
+          if (
+            state.user &&
+            state.flatTopics.some(
+              (t) => state.completedIds.has(t.id) || state.passedIds.has(t.id),
+            )
+          ) {
+            markTrackStarted(slug);
+          }
+          state.dsFullPassed = false;
+          state.dsFullQuizResult = null;
+          state.view = "roadmap";
+          render();
+        } catch (err) {
+          alert(err.message);
+          state.view = "home";
+          render();
+        }
+      }
       
         }
       }
